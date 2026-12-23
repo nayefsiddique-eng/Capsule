@@ -10,7 +10,23 @@
 [![Chrome Extension](https://img.shields.io/badge/chrome-Manifest%20V3-blue.svg)](https://developer.chrome.com/docs/extensions/mv3/)
 [![Node.js](https://img.shields.io/badge/backend-Node.js%20%2F%20Express-green.svg)](https://nodejs.org/)
 [![Playwright](https://img.shields.io/badge/testing-Playwright-45ba4b.svg)](https://playwright.dev/)
-[![License: ISC](https://img.shields.io/badge/License-ISC-yellow.svg)](LICENSE)
+
+---
+
+<!-- portfolio-project-index -->
+## Engineering at a glance
+
+*Browser extension · Portable conversation context · Cross-platform adapters*
+
+| Capture | Store | Transfer |
+| :--- | :--- | :--- |
+| Extract conversation context from supported AI interfaces. [Source](content) | Keep capsules in local browser storage. [Source](background.js) | Review and insert captured context into another interface. [Source](popup) |
+
+**Explore the repository**
+
+[Manifest](manifest.json) · [Platform adapters](content) · [Optional backend](backend) · [Browser test fixtures](test-fixtures) · [Tests](tests)
+
+**Verification and scope:** The [browser tests](tests) and [fixtures](test-fixtures) are useful starting points for checking adapter behavior. Third-party AI sites may change their DOM and require adapter maintenance.
 
 ---
 
@@ -171,4 +187,4 @@ Register it in `manifest.json`:
 
 ## 📜 License
 
-This project is licensed under the ISC License - see the [LICENSE](LICENSE) file for details.
+The README identifies the intended ISC license; a standalone license file is not included in this checkout. Confirm the applicable terms before redistribution.
