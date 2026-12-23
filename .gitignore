@@ -23,3 +23,9 @@ test_results.txt
 # OS files
 .DS_Store
 Thumbs.db
+*.db
+*.sqlite3
+__pycache__/
+.venv/
+*.egg-info/
+temp.txt
