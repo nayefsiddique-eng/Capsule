@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/branding/obsidian-banner.svg" alt="CAPSULE — Portable AI conversation context" width="100%"/>
+</p>
+
 # 💊 Capsule
 
 **Capture a chat from one AI, drop it into another.**  
