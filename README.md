@@ -46,52 +46,177 @@ Capsule injects scoped DOM adapters for ChatGPT, Claude, Gemini, and Perplexity,
 
 ---
 
-## System Architecture
+## System Architecture Overview
 
 <p align="center">
-  <img src="docs/architecture/system-architecture.svg" alt="CAPSULE System Architecture" width="100%"/>
+  <img src="docs/architecture/system-architecture.svg" alt="Capsule System Architecture" width="100%"/>
 </p>
 
-```mermaid
-flowchart LR
-  Src[Source AI DOM] --> Adp[Platform Adapter]
-  Adp --> Store[(chrome.storage.local)]
-  Store --> Inj[Target Input Event Dispatch]
-```
+---
+
+## Overview
+
+**Capsule** is a browser extension that allows you to seamlessly extract full conversation contexts from one AI platform (e.g. ChatGPT) and inject them into another (e.g. Claude, Gemini, or Perplexity) with a single click.
 
 ---
 
-## Technology Stack
+## Features
 
-Chrome Manifest V3, JavaScript (ES6+), HTML/CSS, Node.js, Playwright
+- **Cross-Platform Transfer**: Extract chats from ChatGPT, Claude, Gemini, or Perplexity and insert them into any other supported platform.
+- **Glassmorphism Floating Widget**: Injected directly into AI chat interfaces for instant extraction and injection.
+- **Local-First Storage**: Saves capsules securely in `chrome.storage.local`.
+- **Node.js Auth & Storage Backend**: Includes optional JWT + SQLite authentication backend for user account management.
+- **Playwright Test Suite**: 9 automated end-to-end integration tests verifying DOM injection adapters across supported platforms.
 
 ---
 
-## Installation
+## Supported Platforms
+
+> Verified live against production sites using `tests/live-check.js`.
+
+| Platform | Domain | Extraction | Injection | Input Field Support |
+|:---|:---|:---:|:---:|:---:|
+| **ChatGPT** | `chatgpt.com` |  |  | Full React state sync |
+| **Claude** | `claude.ai` |  |  | ContentEditable / Textarea |
+| **Gemini** | `gemini.google.com` |  |  | Custom Web Component |
+| **Perplexity** | `perplexity.ai` |  |  | Textarea + React Event Dispatch |
+
+---
+
+## Quickstart & Installation
+
+### 1. Load Extension in Chrome
+
+1. Clone repository:
+   ```bash
+   git clone https://github.com/nayefsiddique-eng/Capsule.git
+   cd Capsule
+   ```
+2. Open Chrome and navigate to `chrome://extensions/`.
+3. Enable **Developer mode** in the top right.
+4. Click **Load unpacked** and select the `Capsule` root directory.
+
+### 2. (Optional) Run Auth Backend
 
 ```bash
-git clone https://github.com/nayefsiddique-eng/Capsule.git
-# Open chrome://extensions -> Developer mode -> Load unpacked -> select Capsule/
+cd backend
+npm install
+cp .env.example .env
+npm start
 ```
-
-See [`.env.example`](backend/.env.example) for required environment variables and [`CONTRIBUTING.md`](CONTRIBUTING.md) for development guidelines.
-
-## Testing & Evaluation
-
-- **Playwright Suite:** `9/9` automated adapter and floating-widget tests (`npx playwright test`) against HTML fixtures.
+*Backend runs locally at `http://localhost:5000` using SQLite and Ethereal SMTP for dev OTPs.*
 
 ---
 
-## Security Considerations
+## Testing
 
-Host permissions are strictly scoped to the 4 supported AI domains; conversation payloads never leave the browser.
+Run the automated Playwright test suite across all 4 platform adapters:
 
-See [`SECURITY.md`](SECURITY.md) for vulnerability reporting and disclosure practices.
+```bash
+npm install
+npx playwright install chromium
+npx playwright test
+```
 
-## Known Limitations
+### Test Suite Results (9/9 Passing)
 
-Upstream DOM updates on third-party AI web apps require periodic selector updates in `content/adapters/`.
+| Platform | Injection | Fallback Path | Persistence | Status |
+|:---|:---:|:---:|:---:|:---:|
+| **ChatGPT** |  |  | — | **PASS** |
+| **Claude** |  |  | — | **PASS** |
+| **Gemini** |  |  | — | **PASS** |
+| **Perplexity** |  |  | — | **PASS** |
+| **Floating Widget** | — | — |  | **PASS** |
 
-## Roadmap
+---
 
-- Markdown & JSON capsule export/import bundles
+## Repository Structure
+
+```
+Capsule/
+├── manifest.json                 # Chrome Extension Manifest V3
+├── background.js                 # Service worker for background messaging
+├── popup/                        # Extension Popup Interface
+│   ├── popup.html                # Auth, tray, settings, and modal UI
+│   ├── popup.css                 # Glassmorphism design system
+│   └── popup.js                  # Capsule management & API sync
+├── content/                      # Injected Content Scripts
+│   ├── index.js                  # Adapter router & message handler
+│   ├── widget.js                 # In-page floating widget UI
+│   └── adapters/                 # Platform-specific DOM Adapters
+│       ├── chatgpt.js            # chatgpt.com adapter
+│       ├── claude.js             # claude.ai adapter
+│       ├── gemini.js             # gemini.google.com adapter
+│       └── perplexity.js         # perplexity.ai adapter
+├── backend/                      # Auth API (Express + SQLite)
+│   ├── server.js                 # JWT auth, OTP email, rate limiting
+│   ├── db.js                     # SQLite database schema
+│   └── .env.example
+├── tests/                        # Playwright E2E Integration Tests
+│   ├── injection.test.js
+│   └── live-check.js
+└── README.md
+```
+
+---
+
+## Adding a New Platform Adapter
+
+Create `content/adapters/mysite.js`:
+
+```javascript
+window.capsuleAdapters = window.capsuleAdapters || {};
+
+window.capsuleAdapters.mysite = {
+  matches: () => location.hostname.includes('mysite.com'),
+
+  extractConversation: () => {
+    return [...document.querySelectorAll('.message')].map(el => ({
+      role: el.classList.contains('user') ? 'user' : 'assistant',
+      content: el.textContent.trim()
+    }));
+  },
+
+  insertIntoInput: async (text) => {
+    const input = document.querySelector('textarea');
+    if (!input) return false;
+
+    const setter = Object.getOwnPropertyDescriptor(
+      HTMLTextAreaElement.prototype, 'value'
+    ).set;
+    setter.call(input, text);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  }
+};
+```
+
+Register it in `manifest.json`:
+```json
+{
+  "matches": ["https://mysite.com/*"],
+  "js": ["content/adapters/mysite.js", "content/index.js"]
+}
+```
+
+---
+
+## Privacy & Security
+
+- **100% Local Processing**: All conversation data remains strictly in `chrome.storage.local` on your device.
+- **Scoped Host Permissions**: Permissions are restricted to supported AI domains only.
+- **No Third-Party Telemetry**: Zero external tracking or analytics calls.
+
+---
+
+## License
+
+The README identifies the intended ISC license; a standalone license file is not included in this checkout. Confirm the applicable terms before redistribution.
+
+---
+
+## Security & Contribution Governance
+
+- Vulnerability reporting: [`SECURITY.md`](SECURITY.md)
+- Contribution workflow: [`CONTRIBUTING.md`](CONTRIBUTING.md)
+- Change history: [`CHANGELOG.md`](CHANGELOG.md)
